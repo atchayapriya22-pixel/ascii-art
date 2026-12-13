@@ -1,32 +1,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 body{margin:0;background:#000;height:100vh;height:100dvh;overflow:hidden}
-canvas{position:fixed;top:50%;left:50%;translate:-50% -50%;width:min(100vw,177.8dvh);aspect-ratio:16/9;touch-action:none;filter:brightness(1.4)}
+canvas{position:fixed;top:50%;left:50%;translate:-50% -50%;width:min(100vw,177.8dvh);aspect-ratio:16/9;touch-action:none}
 @media (orientation:portrait){canvas{width:min(100dvh,177.8vw);rotate:-90deg}}
 video{position:fixed;width:1px;height:1px;opacity:0}
 </style>
 <canvas id="c" width="960" height="540"></canvas>
 <video id="v" src="asciify%20(1).mp4" autoplay loop muted playsinline></video>
 <script>
-const g=c.getContext('2d'), S=20, t=[];
-for(let y=0;y<540;y+=S) for(let x=0;x<960;x+=S) t.push({x,y,dx:0,dy:0,vx:0,vy:0});
-function push(e){
-  v.play();
-  const px=e.offsetX*960/c.clientWidth, py=e.offsetY*540/c.clientHeight;
-  for(const p of t){
-    const ax=p.x+S/2-px, ay=p.y+S/2-py, d=Math.hypot(ax,ay)||1;
-    if(d<120){const f=(1-d/120)*6; p.vx+=ax/d*f; p.vy+=ay/d*f;}
-  }
+const g=c.getContext('2d');
+function layer(){const l=document.createElement('canvas'); l.width=960; l.height=540; return l;}
+const mask=layer(), lit=layer(), m=mask.getContext('2d'), l=lit.getContext('2d');
+let finger=null, last=null;
+function move(e){ v.play(); finger={x:e.offsetX*960/c.clientWidth, y:e.offsetY*540/c.clientHeight}; }
+c.onpointerdown=c.onpointermove=move;
+c.onpointerup=c.onpointercancel=c.onpointerleave=()=>finger=last=null;
+function dot(x,y){
+  const r=m.createRadialGradient(x,y,0,x,y,110);
+  r.addColorStop(0,'rgba(150,200,255,.35)');
+  r.addColorStop(1,'rgba(150,200,255,0)');
+  m.fillStyle=r; m.fillRect(x-110,y-110,220,220);
 }
-c.onpointerdown=c.onpointermove=push;
 function draw(){
-  g.clearRect(0,0,960,540);
-  const w=v.videoWidth/960, h=v.videoHeight/540;
-  if(w) for(const p of t){
-    p.vx=(p.vx-p.dx*0.08)*0.85; p.vy=(p.vy-p.dy*0.08)*0.85;
-    p.dx+=p.vx; p.dy+=p.vy;
-    g.drawImage(v,p.x*w,p.y*h,S*w,S*h,p.x+p.dx,p.y+p.dy,S,S);
+  m.globalCompositeOperation='destination-out';
+  m.fillStyle='rgba(0,0,0,.06)'; m.fillRect(0,0,960,540);
+  m.globalCompositeOperation='source-over';
+  if(finger){
+    const a=last||finger;
+    for(let i=1;i<=4;i++) dot(a.x+(finger.x-a.x)*i/4, a.y+(finger.y-a.y)*i/4);
+    last=finger;
   }
+  g.globalCompositeOperation='source-over';
+  g.globalAlpha=1; g.drawImage(v,0,0,960,540);
+  l.globalCompositeOperation='source-over';
+  l.clearRect(0,0,960,540); l.drawImage(v,0,0,960,540);
+  l.globalCompositeOperation='destination-in'; l.drawImage(mask,0,0);
+  g.globalCompositeOperation='lighter';
+  g.drawImage(lit,0,0); g.drawImage(lit,0,0);
+  g.globalAlpha=.25; g.drawImage(mask,0,0);
   requestAnimationFrame(draw);
 }
 draw();
