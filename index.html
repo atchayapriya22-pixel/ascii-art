@@ -1,10 +1,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<body style="margin:0;background:#000;display:grid;place-items:center;min-height:100vh">
-<video id="v" src="asciify%20(1).mp4" autoplay loop muted playsinline style="width:90%"></video>
+<style>
+body{margin:0;background:#000;height:100vh;height:100dvh;overflow:hidden}
+canvas{position:fixed;top:50%;left:50%;translate:-50% -50%;width:min(100vw,177.8dvh);aspect-ratio:16/9;touch-action:none;filter:brightness(1.4)}
+@media (orientation:portrait){canvas{width:min(100dvh,177.8vw);rotate:90deg}}
+video{position:fixed;width:1px;height:1px;opacity:0}
+</style>
+<canvas id="c" width="960" height="540"></canvas>
+<video id="v" src="asciify%20(1).mp4" autoplay loop muted playsinline></video>
 <script>
-onmousemove = e => {
-  const x = e.clientX / innerWidth - 0.5;
-  const y = e.clientY / innerHeight - 0.5;
-  v.style.transform = perspective(800px) rotateY(${x*20}deg) rotateX(${-y*20}deg);
-};
-</script><
+const g=c.getContext('2d'), S=20, t=[];
+for(let y=0;y<540;y+=S) for(let x=0;x<960;x+=S) t.push({x,y,dx:0,dy:0,vx:0,vy:0});
+function push(e){
+  v.play();
+  const px=e.offsetX*960/c.clientWidth, py=e.offsetY*540/c.clientHeight;
+  for(const p of t){
+    const ax=p.x+S/2-px, ay=p.y+S/2-py, d=Math.hypot(ax,ay)||1;
+    if(d<120){const f=(1-d/120)*6; p.vx+=ax/d*f; p.vy+=ay/d*f;}
+  }
+}
+c.onpointerdown=c.onpointermove=push;
+function draw(){
+  g.clearRect(0,0,960,540);
+  const w=v.videoWidth/960, h=v.videoHeight/540;
+  if(w) for(const p of t){
+    p.vx=(p.vx-p.dx*0.08)*0.85; p.vy=(p.vy-p.dy*0.08)*0.85;
+    p.dx+=p.vx; p.dy+=p.vy;
+    g.drawImage(v,p.x*w,p.y*h,S*w,S*h,p.x+p.dx,p.y+p.dy,S,S);
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
