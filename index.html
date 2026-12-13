@@ -2,7 +2,7 @@
 <style>
 body{margin:0;background:#000;height:100vh;height:100dvh;overflow:hidden}
 canvas{position:fixed;top:50%;left:50%;translate:-50% -50%;width:min(100vw,177.8dvh);aspect-ratio:16/9;touch-action:none}
-@media (orientation:portrait){canvas{width:min(100dvh,177.8vw);rotate:-90deg}}
+@media (orientation:portrait){canvas{width:min(100dvh,177.8vw);rotate:90deg}}
 video{position:fixed;width:1px;height:1px;opacity:0}
 </style>
 <canvas id="c" width="960" height="540"></canvas>
@@ -14,22 +14,21 @@ const mask=layer(), lit=layer(), m=mask.getContext('2d'), l=lit.getContext('2d')
 let finger=null, last=null;
 function move(e){ v.play(); finger={x:e.offsetX*960/c.clientWidth, y:e.offsetY*540/c.clientHeight}; }
 c.onpointerdown=c.onpointermove=move;
-c.onpointerup=c.onpointercancel=c.onpointerleave=()=>finger=last=null;
+c.onpointerup=c.onpointercancel=c.onpointerleave=()=>finger=null;
 function dot(x,y){
-  const r=m.createRadialGradient(x,y,0,x,y,110);
+  const r=m.createRadialGradient(x,y,0,x,y,120);
   r.addColorStop(0,'rgba(150,200,255,.35)');
   r.addColorStop(1,'rgba(150,200,255,0)');
-  m.fillStyle=r; m.fillRect(x-110,y-110,220,220);
+  m.fillStyle=r; m.fillRect(x-120,y-120,240,240);
 }
-function draw(){
+function draw(now){
   m.globalCompositeOperation='destination-out';
   m.fillStyle='rgba(0,0,0,.06)'; m.fillRect(0,0,960,540);
   m.globalCompositeOperation='source-over';
-  if(finger){
-    const a=last||finger;
-    for(let i=1;i<=4;i++) dot(a.x+(finger.x-a.x)*i/4, a.y+(finger.y-a.y)*i/4);
-    last=finger;
-  }
+  const p=finger||{x:480+360*Math.sin(now/1400), y:270+180*Math.sin(now/900)};
+  const a=last&&Math.hypot(p.x-last.x,p.y-last.y)<200?last:p;
+  for(let i=1;i<=4;i++) dot(a.x+(p.x-a.x)*i/4, a.y+(p.y-a.y)*i/4);
+  last=p;
   g.globalCompositeOperation='source-over';
   g.globalAlpha=1; g.drawImage(v,0,0,960,540);
   l.globalCompositeOperation='source-over';
@@ -40,5 +39,5 @@ function draw(){
   g.globalAlpha=.25; g.drawImage(mask,0,0);
   requestAnimationFrame(draw);
 }
-draw();
+requestAnimationFrame(draw);
 </script>
