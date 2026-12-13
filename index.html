@@ -1,0 +1,10 @@
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<body style="margin:0;background:#000;display:grid;place-items:center;min-height:100vh">
+<video id="v" src="asciify%20(1).mp4" autoplay loop muted playsinline style="width:90%"></video>
+<script>
+onmousemove = e => {
+  const x = e.clientX / innerWidth - 0.5;
+  const y = e.clientY / innerHeight - 0.5;
+  v.style.transform = perspective(800px) rotateY(${x*20}deg) rotateX(${-y*20}deg);
+};
+</script>
